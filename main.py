@@ -112,17 +112,9 @@ class HappyGhastPet:
             self.menu.grab_release()
         
     def animate(self):
-        if not (self.dragging or self.hungry_set):
-            if self.feeding_food_VAR:
-                float_y = int(self.float_offset * 8)
-                self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
-            else:
-                self.float_offset += 0.15 * self.float_direction
-                if abs(self.float_offset) > 1:
-                    self.float_direction *= -1
-                float_y = int(self.float_offset * 8)
-                self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
-                self.load_image("smile")
+        if self.feeding_food_VAR:
+            float_y = int(self.float_offset * 8)
+            self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
         elif self.dragging:
             self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y}")
             self.load_image("dragging")
@@ -130,6 +122,13 @@ class HappyGhastPet:
             float_y = int(self.float_offset * 8)
             self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
             self.load_image("hungry")
+        else:
+            self.float_offset += 0.15 * self.float_direction
+            if abs(self.float_offset) > 1:
+                self.float_direction *= -1
+            float_y = int(self.float_offset * 8)
+            self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
+            self.load_image("smile")
         self.root.after(25, self.animate)
     def show_window(self):
         self.root.update()
