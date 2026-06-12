@@ -1,0 +1,177 @@
+import tkinter as tk
+from tkinter import Menu
+import ctypes
+import os
+import time
+from PIL import Image, ImageTk
+from pystray import MenuItem as traymenu
+import pystray as tray
+import threading
+import time
+from tkinter import messagebox
+try:
+    ctypes.windll.shcore.SetProcessDpiAwareness(1)
+except:
+    pass
+
+ctypes.windll.user32.SetProcessDPIAware()
+mutex_var = ctypes.windll.kernel32.CreateMutexW(None, False, "HappyGhastDesktopPetMutex")
+if ctypes.windll.kernel32.GetLastError() == 183:
+    messagebox.showerror("错误", "桌宠已运行")
+    exit(0)
+
+class HappyGhastPet:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("HappyGhast")
+        self.root.overrideredirect(True)
+        self.root.wm_attributes("-topmost", True)
+        self.root.wm_attributes("-transparentcolor", "#000001")
+        
+        self.screen_width = self.root.winfo_screenwidth()
+        self.screen_height = self.root.winfo_screenheight()
+        
+        self.SCALE = 8
+        self.SIZE = 16 * self.SCALE
+        
+        self.x = self.screen_width - self.SIZE - 100
+        self.y = self.screen_height - self.SIZE - 100
+        
+        self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y}")
+        
+        self.canvas = tk.Canvas(self.root, width=self.SIZE, height=self.SIZE, bg="#000001", highlightthickness=0)
+        self.canvas.pack()
+        
+        self.ghast_image = None
+        self.ghast = None
+        
+        self.load_image("smile")
+        
+        self.dragging = False
+        self.drag_start_x = 0
+        self.drag_start_y = 0
+        
+        self.canvas.bind("<ButtonPress-1>", self.on_drag_start)
+        self.canvas.bind("<B1-Motion>", self.on_drag_motion)
+        self.canvas.bind("<ButtonRelease-1>", self.on_drag_release)
+        
+        self.canvas.bind("<Button-3>", self.show_menu)
+        
+        self.menu = Menu(self.root, tearoff=0, bg="#333333", fg="white", activebackground="#555555")
+        self.menu.add_command(label="喂食", command=self.feeding_food)
+        self.menu.add_command(label="退出", command=lambda: self.root.withdraw())
+        
+        self.float_offset = 0
+        self.float_direction = 1
+
+        self.feeding_food_VAR = False
+        self.hungry_set = False
+        self.root.after(25000, self.hungry_percent_set)
+
+        threading.Thread(target=self.tray, daemon=True).start()
+        self.show_window()
+        self.animate()
+        
+    def load_image(self, style="smile"):
+        photo_path = os.path.join(os.path.dirname(__file__), "photo", f"{style}.png")
+        try:
+            original_image = Image.open(photo_path)
+            scaled_image = original_image.resize((self.SIZE, self.SIZE), Image.NEAREST)
+            self.ghast_image = ImageTk.PhotoImage(scaled_image)
+            if self.ghast:
+                self.canvas.itemconfig(self.ghast, image=self.ghast_image)
+            else:
+                self.ghast = self.canvas.create_image(self.SIZE//2, self.SIZE//2, image=self.ghast_image)
+        except Exception as e:
+            print(f"Error loading image: {e}")
+               
+    def on_drag_start(self, event):
+        self.dragging = True
+        self.drag_start_x = event.x
+        self.drag_start_y = event.y
+        
+    def on_drag_motion(self, event):
+        if self.dragging:
+            delta_x = event.x - self.drag_start_x
+            delta_y = event.y - self.drag_start_y
+            self.x += delta_x
+            self.y += delta_y
+            
+            self.x = max(0, min(self.x, self.screen_width - self.SIZE))
+            self.y = max(0, min(self.y, self.screen_height - self.SIZE))
+            
+            self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y}")
+            
+    def on_drag_release(self, event):
+        self.dragging = False
+        
+    def show_menu(self, event):
+        try:
+            self.menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            self.menu.grab_release()
+        
+    def animate(self):
+        if not (self.dragging or self.hungry_set):
+            if self.feeding_food_VAR:
+                float_y = int(self.float_offset * 8)
+                self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
+            else:
+                self.float_offset += 0.15 * self.float_direction
+                if abs(self.float_offset) > 1:
+                    self.float_direction *= -1
+                float_y = int(self.float_offset * 8)
+                self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
+                self.load_image("smile")
+        elif self.dragging:
+            self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y}")
+            self.load_image("dragging")
+        elif self.hungry_set:
+            float_y = int(self.float_offset * 8)
+            self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
+            self.load_image("hungry")
+        self.root.after(25, self.animate)
+    def show_window(self):
+        self.root.update()
+        self.root.deiconify()
+        if hasattr(self, 'tray_icon') and self.tray_icon:
+            self.tray_icon.stop()
+        threading.Thread(target=self.tray, daemon=True).start()
+    def tray(self):
+        self.tray_menu = [
+            traymenu("显示桌宠", self.show_window),
+            traymenu("隐藏桌宠", self.root.withdraw),
+            traymenu("喂食", self.feeding_food),
+            traymenu("退出", self.root.quit)
+        ]
+        # 加载图像为PIL Image对象
+        icon_image = Image.open(f"{os.path.dirname(__file__)}\\photo\\smile.png")
+        self.tray_icon = tray.Icon("HappyGhast", icon_image, "HappyGhast", self.tray_menu)
+        self.tray_icon.run()
+    def feeding_food(self):
+        if self.feeding_food_VAR:
+            return
+        self.feeding_food_VAR = True
+        self.load_image("feeding_food1")
+        self.root.after(1000, self.feeding_step2)
+    
+    def feeding_step2(self):
+        self.load_image("feeding_food2")
+        self.root.after(1000, self.feeding_step3)
+    
+    def feeding_step3(self):
+        self.load_image("feeding_food3")
+        self.root.after(1000, self.feeding_done)
+    
+    def feeding_done(self):
+        self.feeding_food_VAR = False
+        self.hungry_set = False
+        self.load_image("smile")
+    def hungry_percent_set(self):
+        self.hungry_set = True
+        self.load_image("hungry")
+        self.root.after(25000, self.hungry_percent_set)
+if __name__ == "__main__":
+    root = tk.Tk()
+    pet = HappyGhastPet(root)
+    root.mainloop()
