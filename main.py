@@ -59,13 +59,15 @@ class HappyGhastPet:
         
         self.menu = Menu(self.root, tearoff=0, bg="#333333", fg="white", activebackground="#555555")
         self.menu.add_command(label="喂食", command=self.feeding_food)
-        self.menu.add_command(label="退出", command=lambda: self.root.withdraw())
+        self.menu.add_command(label="睡觉/唤醒", command=self.sleep_or_wake_up)
         
         self.float_offset = 0
         self.float_direction = 1
 
         self.feeding_food_VAR = False
         self.hungry_set = False
+        self.sleeping = False
+        
         self.root.after(25000, self.hungry_percent_set)
 
         threading.Thread(target=self.tray, daemon=True).start()
@@ -112,7 +114,11 @@ class HappyGhastPet:
             self.menu.grab_release()
         
     def animate(self):
-        if self.feeding_food_VAR:
+        if self.sleeping:
+            float_y = int(self.float_offset * 8)
+            self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
+            self.load_image("sleep")
+        elif self.feeding_food_VAR:
             float_y = int(self.float_offset * 8)
             self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
         elif self.dragging:
@@ -141,6 +147,7 @@ class HappyGhastPet:
             traymenu("显示桌宠", self.show_window),
             traymenu("隐藏桌宠", self.root.withdraw),
             traymenu("喂食", self.feeding_food),
+            traymenu("睡觉/唤醒", self.sleep_or_wake_up),
             traymenu("退出", self.root.quit)
         ]
         # 加载图像为PIL Image对象
@@ -148,7 +155,7 @@ class HappyGhastPet:
         self.tray_icon = tray.Icon("HappyGhast", icon_image, "HappyGhast", self.tray_menu)
         self.tray_icon.run()
     def feeding_food(self):
-        if self.feeding_food_VAR:
+        if self.feeding_food_VAR or self.sleeping:
             return
         self.feeding_food_VAR = True
         self.load_image("feeding_food1")
@@ -167,9 +174,30 @@ class HappyGhastPet:
         self.hungry_set = False
         self.load_image("smile")
     def hungry_percent_set(self):
+        if self.hungry_set or self.sleeping:
+            return
         self.hungry_set = True
         self.load_image("hungry")
         self.root.after(25000, self.hungry_percent_set)
+    
+    def sleep_or_wake_up(self):
+        if self.sleeping:
+            # 唤醒
+            self.wake_up()
+        else:
+            # 睡觉
+            self.sleep()
+    def sleep(self):
+        if self.sleeping:
+            return
+        self.sleeping = True
+        self.load_image("sleep")
+    def wake_up(self):
+        if not self.sleeping:
+            return
+        self.sleeping = False
+        self.hungry_set = True
+        self.load_image("hungry")
 if __name__ == "__main__":
     root = tk.Tk()
     pet = HappyGhastPet(root)
