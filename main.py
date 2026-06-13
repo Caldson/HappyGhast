@@ -150,7 +150,6 @@ class HappyGhastPet:
             traymenu("睡觉/唤醒", self.sleep_or_wake_up),
             traymenu("退出", self.root.quit)
         ]
-        # 加载图像为PIL Image对象
         icon_image = Image.open(f"{os.path.dirname(__file__)}\\photo\\smile.png")
         self.tray_icon = tray.Icon("HappyGhast", icon_image, "HappyGhast", self.tray_menu)
         self.tray_icon.run()
@@ -173,13 +172,10 @@ class HappyGhastPet:
         self.feeding_food_VAR = False
         self.hungry_set = False
         self.load_image("smile")
+        self.root.after(25000, self.hungry_percent_set)
     def hungry_percent_set(self):
-        if self.hungry_set or self.sleeping:
-            return
         self.hungry_set = True
         self.load_image("hungry")
-        self.root.after(25000, self.hungry_percent_set)
-    
     def sleep_or_wake_up(self):
         if self.sleeping:
             # 唤醒
