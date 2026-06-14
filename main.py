@@ -60,6 +60,13 @@ class HappyGhastPet:
         self.menu = Menu(self.root, tearoff=0, bg="#333333", fg="white", activebackground="#555555")
         self.menu.add_command(label="喂食", command=self.feeding_food)
         self.menu.add_command(label="睡觉/唤醒", command=self.sleep_or_wake_up)
+        self.menu.tools = Menu(self.menu, tearoff=0, bg="#333333", fg="white", activebackground="#555555")
+        self.menu.tools.add_command(label="CMD", command=lambda: self.tools("CMD"))
+        self.menu.tools.add_command(label="PowerShell", command=lambda: self.tools("PowerShell"))
+        self.menu.tools.add_command(label="xagent（请确保已安装）", command=lambda: self.tools("xagent"))
+
+        self.menu.add_separator()
+        self.menu.add_cascade(label="小善魂的工具箱", menu=self.menu.tools)
         
         self.float_offset = 0
         self.float_direction = 1
@@ -67,8 +74,9 @@ class HappyGhastPet:
         self.feeding_food_VAR = False
         self.hungry_set = False
         self.sleeping = False
+        self.tools_using_var = False
         
-        self.root.after(25000, self.hungry_percent_set)
+        self.root.after(60000, self.hungry_percent_set)
 
         threading.Thread(target=self.tray, daemon=True).start()
         self.show_window()
@@ -128,6 +136,9 @@ class HappyGhastPet:
             float_y = int(self.float_offset * 8)
             self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
             self.load_image("hungry")
+        elif self.tools_using_var:
+            float_y = int(self.float_offset * 8)
+            self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
         else:
             self.float_offset += 0.15 * self.float_direction
             if abs(self.float_offset) > 1:
@@ -172,7 +183,7 @@ class HappyGhastPet:
         self.feeding_food_VAR = False
         self.hungry_set = False
         self.load_image("smile")
-        self.root.after(25000, self.hungry_percent_set)
+        self.root.after(60000, self.hungry_percent_set)
     def hungry_percent_set(self):
         self.hungry_set = True
         self.load_image("hungry")
@@ -194,6 +205,21 @@ class HappyGhastPet:
         self.sleeping = False
         self.hungry_set = True
         self.load_image("hungry")
+    def tools(self, tool_name):
+        self.tools_using_var = True
+        self.load_image("tools")
+        self.root.after(1000, lambda: self.use_tool(tool_name))
+    def use_tool(self, tool_name):
+        if tool_name == "CMD":
+            os.system("start cmd")
+        elif tool_name == "PowerShell":
+            os.system("start powershell")
+        elif tool_name == "xagent":
+            os.system("start xagent start")
+        self.load_image("tick")
+        self.root.after(1000, self.use_tool_end)
+    def use_tool_end(self):
+        self.tools_using_var = False
 if __name__ == "__main__":
     root = tk.Tk()
     pet = HappyGhastPet(root)
