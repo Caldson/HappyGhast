@@ -1,24 +1,19 @@
 import tkinter as tk
 from tkinter import Menu
-import ctypes
-import os
-import time
+import ctypes, os, sys, threading
 from PIL import Image, ImageTk
 from pystray import MenuItem as traymenu
 import pystray as tray
-import threading
-import time
 from tkinter import messagebox
 try:
     ctypes.windll.shcore.SetProcessDpiAwareness(1)
 except:
     pass
-
-ctypes.windll.user32.SetProcessDPIAware()
 mutex_var = ctypes.windll.kernel32.CreateMutexW(None, False, "HappyGhastDesktopPetMutex")
 if ctypes.windll.kernel32.GetLastError() == 183:
     messagebox.showerror("错误", "桌宠已运行")
-    exit(0)
+    sys.exit(0)
+
 
 class HappyGhastPet:
     def __init__(self, root):
@@ -63,7 +58,6 @@ class HappyGhastPet:
         self.menu.tools = Menu(self.menu, tearoff=0, bg="#333333", fg="white", activebackground="#555555")
         self.menu.tools.add_command(label="CMD", command=lambda: self.tools("CMD"))
         self.menu.tools.add_command(label="PowerShell", command=lambda: self.tools("PowerShell"))
-        self.menu.tools.add_command(label="xagent（请确保已安装）", command=lambda: self.tools("xagent"))
 
         self.menu.add_separator()
         self.menu.add_cascade(label="小善魂的工具箱", menu=self.menu.tools)
@@ -75,6 +69,7 @@ class HappyGhastPet:
         self.hungry_set = False
         self.sleeping = False
         self.tools_using_var = False
+        self.speaking = False
         
         self.root.after(60000, self.hungry_percent_set)
 
@@ -139,6 +134,10 @@ class HappyGhastPet:
         elif self.tools_using_var:
             float_y = int(self.float_offset * 8)
             self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
+        elif self.speaking:
+            float_y = int(self.float_offset * 8)
+            self.root.geometry(f"{self.SIZE}x{self.SIZE}+{self.x}+{self.y + float_y}")
+            self.load_image("speaking")
         else:
             self.float_offset += 0.15 * self.float_direction
             if abs(self.float_offset) > 1:
@@ -214,8 +213,6 @@ class HappyGhastPet:
             os.system("start cmd")
         elif tool_name == "PowerShell":
             os.system("start powershell")
-        elif tool_name == "xagent":
-            os.system("start xagent start")
         self.load_image("tick")
         self.root.after(1000, self.use_tool_end)
     def use_tool_end(self):
